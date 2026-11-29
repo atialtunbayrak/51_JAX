@@ -8,7 +8,7 @@
 # RUN_NAME=... changes the run name (default 3p_main).
 set -u
 if [[ "${1:-}" =~ ^[0-9]+$ ]]; then iters=$1; shift; else iters=1500; fi
-cd "$(dirname "$0")/../.."   # repo root
+cd "$(dirname "$0")/../../.."   # repo root
 name=${RUN_NAME:-3p_main}
 C=JAX/checkpoints/3p
 ref=()

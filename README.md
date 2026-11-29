@@ -74,20 +74,20 @@ update) takes about 35 seconds.
 ## Running the agents
 
 The repository ships without trained agents. They are published on Hugging Face at
-[HF_USER/51-jax-agents](https://huggingface.co/HF_USER/51-jax-agents), in the same folder
+[Atia25/51-jax-agents](https://huggingface.co/Atia25/51-jax-agents), in the same folder
 layout as `JAX/checkpoints/`, so downloading the whole repository into that folder puts every
 agent where the GUI and the scripts look for it:
 
 ```bash
 uv pip install huggingface_hub
-hf download HF_USER/51-jax-agents --local-dir JAX/checkpoints
+hf download Atia25/51-jax-agents --local-dir JAX/checkpoints
 ```
 
 or from Python:
 
 ```python
 from huggingface_hub import snapshot_download
-snapshot_download("HF_USER/51-jax-agents", local_dir="JAX/checkpoints")
+snapshot_download("Atia25/51-jax-agents", local_dir="JAX/checkpoints")
 ```
 
 This gives:
@@ -135,6 +135,8 @@ Each run writes its checkpoints, metrics log and console output to `JAX/checkpoi
 playstyle summaries. The GUI has a 3 / 4 player switch and only lists agents trained for the
 chosen table size. More in [docs/training.md](docs/training.md) and
 [docs/web_gui.md](docs/web_gui.md).
+
+![The training dashboard: latest evaluation, finish types and playstyle over a 1,500-iteration run](docs/images/dashboard.png)
 
 ## How the Project Works
 

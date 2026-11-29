@@ -38,3 +38,6 @@ archive/
 # training outputs (runs write to JAX/checkpoints/<P>p/, ignored above)
 JAX/runs/**/*.out
 JAX/runs/**/*.log
+
+# agents prepared for the Hugging Face upload
+hf_upload/
