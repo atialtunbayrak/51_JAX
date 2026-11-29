@@ -1,0 +1,9 @@
+# The JAX environment, PPO training and the web GUI. From the repo root:
+#   uv venv --python 3.12
+#   uv pip install -r requirements.txt                    # CPU (any OS)
+#   uv pip install -r requirements.txt "jax[cuda12]"      # NVIDIA GPU (Linux / WSL2)
+# Tested with Python 3.12, jax 0.10.2 (CPU) and 0.12.0.1 (CUDA 12), optax 0.2.8, numpy 2.5, Flask 3.1.
+jax>=0.10
+optax>=0.2.8
+numpy>=2.0
+flask>=3.0

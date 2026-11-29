@@ -1,0 +1,40 @@
+# Virtual environments
+.venv/
+.venv-wsl/
+.venv*/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# JAX / ML
+*.npy
+*.npz
+.jaxcache/
+*.ckpt
+checkpoints/
+wandb/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# local only: agent notes and old run logs
+.claude/
+archive/
+
+# training outputs (runs write to JAX/checkpoints/<P>p/, ignored above)
+JAX/runs/**/*.out
+JAX/runs/**/*.log

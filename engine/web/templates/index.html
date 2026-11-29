@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>51 (Elli Bir)</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <header id="topbar">
+    <div class="brand">51 <span>Elli Bir</span></div>
+
+    <nav class="modetabs" role="tablist">
+      <button class="tab" data-mode="play" role="tab"
+              title="You are P0; the agent plays the other seats with hidden hands (JAX engine)">Play vs agent</button>
+      <button class="tab" data-mode="match" role="tab"
+              title="An 11-hand match vs the agent with a running score sheet (low total wins)">Play match</button>
+      <button class="tab" data-mode="watch" role="tab"
+              title="Watch a policy play itself, all hands visible (JAX engine)">Watch agents</button>
+      <button class="tab" data-mode="demo" role="tab"
+              title="One-click positions showing each rule / engine feature (JAX engine)">Feature demo</button>
+      <button class="tab" data-mode="sandbox" role="tab"
+              title="Drive any seat by hand with every hand visible">Rules sandbox</button>
+    </nav>
+
+    <div class="modebar controls" data-mode="play">
+      <label title="Table size; only agents trained for it are listed">Players <select class="agentPlayers"><option value="3" selected>3</option><option value="4">4</option></select></label>
+      <label>Opponent <select id="playRun"></select></label>
+      <label>Seed <input id="playSeed" type="number" value="0" /></label>
+      <button id="btnPlayNew" class="primary">New game</button>
+      <label class="animctl" title="Replay each opponent move one at a time"><input type="checkbox" class="animToggle" /> Show opponent moves</label>
+      <label class="animctl">Delay <input class="animDelay" type="number" min="0.1" max="5" step="0.1" value="1" /> s</label>
+    </div>
+
+    <div class="modebar controls hidden" data-mode="match">
+      <label title="Table size; only agents trained for it are listed">Players <select class="agentPlayers"><option value="3" selected>3</option><option value="4">4</option></select></label>
+      <label>Opponent <select id="matchRun"></select></label>
+      <label>Seed <input id="matchSeed" type="number" value="0" /></label>
+      <button id="btnMatchNew" class="primary">New match</button>
+      <label class="animctl" title="Replay each opponent move one at a time"><input type="checkbox" class="animToggle" /> Show opponent moves</label>
+      <label class="animctl">Delay <input class="animDelay" type="number" min="0.1" max="5" step="0.1" value="1" /> s</label>
+    </div>
+
+    <div class="modebar controls hidden" data-mode="watch">
+      <label title="Table size; only agents trained for it are listed">Players <select class="agentPlayers"><option value="3" selected>3</option><option value="4">4</option></select></label>
+      <label>Policy <select id="agentRun"></select></label>
+      <label>Seed <input id="agentSeed" type="number" value="0" /></label>
+      <button id="btnAgentNew" class="primary">Play a game</button>
+    </div>
+
+    <div class="modebar controls hidden" data-mode="demo">
+      <label>Feature <select id="demoPick"></select></label>
+      <button id="btnDemoLoad" class="primary">Load</button>
+      <button id="btnDemoBot" title="The matching greedy bot makes one move for the seat on the clock">Bot move</button>
+      <a class="muted" href="/dashboard" target="_blank" rel="noopener">Training dashboard ↗</a>
+    </div>
+
+    <div class="modebar controls hidden" data-mode="sandbox">
+      <label>Players
+        <select id="numPlayers">
+          <option value="2">2</option>
+          <option value="3" selected>3</option>
+          <option value="4">4</option>
+        </select>
+      </label>
+      <label>Seed <input id="seed" type="number" value="1" /></label>
+      <button id="btnNew" class="primary">New hand</button>
+      <span class="divider"></span>
+      <button id="btnRandom" title="A random bot takes one action for whoever is on the clock">Random step</button>
+      <button id="btnAuto" title="Play the rest of the hand out with random bots">Auto-finish</button>
+      <span class="divider"></span>
+      <button id="btnGosterge" title="Deal a hand where you (P0) hold a duplicate of the gösterge">Deal w/ gösterge</button>
+      <button id="btnEdit" title="Edit your (P0) hand to set up a test">Edit hand</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="table">
+      <div id="statusbar"></div>
+      <div id="emptyState" class="hidden"></div>
+      <div id="tablegrid">
+        <div class="seat-center" id="center">
+          <div class="zone" id="stockZone">
+            <h4>Stock | gösterge</h4>
+            <div id="deckWrap">
+              <div id="gosterge" class="cardslot"></div>   <!-- indicator, peeks out the bottom -->
+              <div id="stock" class="stock-pile"></div>     <!-- face-down pile on top -->
+            </div>
+            <div class="sub" id="gostergeSub"></div>
+          </div>
+          <div class="zone" id="discardZone">
+            <h4>Discard</h4>
+            <div id="discardTop" class="cardslot"></div>
+            <div class="sub" id="discardSub"></div>
+          </div>
+        </div>
+        <!-- player seats are injected here, positioned around the center -->
+      </div>
+    </section>
+
+    <aside id="sidebar">
+      <div id="contestBanner" class="hidden"></div>
+      <div id="actionsPanel">
+        <h3 id="panelTitle">Actions</h3>
+        <div id="replayBar" class="hidden">
+          <button id="btnAgentPrev" title="Previous move (←)">◀</button>
+          <span id="agentFrame" class="framecount">-</span>
+          <button id="btnAgentNext" title="Next move (→)">▶</button>
+          <button id="btnAgentAuto" title="Auto-advance">Auto ▶</button>
+        </div>
+        <div id="actions"></div>
+      </div>
+      <div id="matchPanel" class="hidden">
+        <h3>Score sheet <span id="matchHand" class="muted"></span></h3>
+        <div class="sheetwrap"><table id="matchTable"></table></div>
+      </div>
+      <div id="obsPanel" class="hidden">
+        <details id="obsDetails">
+          <summary>Agent observation <span id="obsSeat" class="muted"></span></summary>
+          <div class="sub">The exact vector the policy network sees, decoded back to cards/flags.</div>
+          <div id="obsBody"></div>
+        </details>
+      </div>
+      <div id="logPanel">
+        <h3>Log</h3>
+        <ol id="log"></ol>
+      </div>
+    </aside>
+  </main>
+
+  <!-- hand editor (P0, sandbox) -->
+  <div id="editOverlay" class="hidden">
+    <div id="editModal">
+      <div class="ehead">
+        <h3>Edit your hand <span class="muted">(P0)</span></h3>
+        <button id="editClose">✕</button>
+      </div>
+      <div class="ebody">
+        <div class="ecol">
+          <div class="rowlabel">Palette - click to add</div>
+          <div id="palette"></div>
+        </div>
+        <div class="ecol">
+          <div class="rowlabel">Your hand - click a card to remove | <span id="editCount">0</span> cards</div>
+          <div id="editHand" class="cards"></div>
+          <div class="ebtns">
+            <button id="editLoad">Load current</button>
+            <button id="editClear">Clear</button>
+            <button id="editApply" class="primary">Apply to P0</button>
+          </div>
+          <div class="sub">Editing turns off the 106-card conservation check for the session.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

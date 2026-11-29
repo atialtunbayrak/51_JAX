@@ -1,0 +1,2 @@
+# shell scripts run inside WSL: always LF
+*.sh text eol=lf

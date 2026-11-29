@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>51 Training Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-0: #f3f3f1; --surface-1: #fcfcfb; --border: #e2e1dc;
+    --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #7a7974; --grid: #ebeae6;
+    --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300;
+    --pos: #2a78d6; --neg: #eb6834; --good: #1a7f37;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --surface-0: #121211; --surface-1: #1a1a19; --border: #2c2c2a;
+      --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8e8d86; --grid: #262624;
+      --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #008300;
+      --pos: #3987e5; --neg: #d95926; --good: #4cc26a;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface-0: #121211; --surface-1: #1a1a19; --border: #2c2c2a;
+    --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8e8d86; --grid: #262624;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #008300;
+    --pos: #3987e5; --neg: #d95926; --good: #4cc26a;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--surface-0); color: var(--text-primary);
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { position: sticky; top: 0; z-index: 3; background: var(--surface-1); border-bottom: 1px solid var(--border); }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 16px; }
+  .bar h1 { font-size: 17px; margin: 0 6px 0 0; }
+  nav.sections { display: flex; gap: 2px; padding: 0 12px 6px; overflow-x: auto; }
+  nav.sections a { color: var(--text-secondary); text-decoration: none; padding: 4px 10px; border-radius: 6px; font-size: 13px; white-space: nowrap; }
+  nav.sections a:hover { background: var(--surface-0); color: var(--text-primary); }
+  select, button { font: inherit; color: var(--text-primary); background: var(--surface-0);
+                   border: 1px solid var(--border); border-radius: 6px; padding: 5px 9px; }
+  button { cursor: pointer; }
+  .status { color: var(--text-secondary); font-size: 13px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+  main { padding: 8px 16px 32px; max-width: 1440px; margin: 0 auto; }
+  section { scroll-margin-top: 96px; }
+  section > h2 { font-size: 18px; margin: 26px 0 4px; }
+  section > p.lead { margin: 0 0 12px; color: var(--text-secondary); font-size: 13px; max-width: 900px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+  .tile .k { color: var(--text-secondary); font-size: 12px; }
+  .tile .v { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .tile .d { font-size: 12px; color: var(--text-muted); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 12px; }
+  .grid.small { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px; min-width: 0; }
+  .card h3 { font-size: 14px; margin: 0 0 2px; }
+  .card p.sub { margin: 0 0 8px; color: var(--text-secondary); font-size: 12px; }
+  .chart { position: relative; height: 230px; }
+  .grid.small .chart { height: 150px; }
+  .stack { display: flex; height: 26px; border-radius: 6px; overflow: hidden; gap: 2px; background: var(--surface-1); margin: 6px 0 10px; }
+  .stack div { min-width: 2px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--text-secondary); }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px;
+                         background: var(--c); margin-right: 5px; vertical-align: -1px; }
+  .hbars { display: grid; grid-template-columns: max-content 1fr max-content; gap: 6px 10px; align-items: center; font-size: 13px; }
+  .hbars .lbl { color: var(--text-secondary); }
+  .hbars .track { position: relative; height: 14px; }
+  .hbars .track .zero { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--text-muted); }
+  .hbars .track .b { position: absolute; top: 2px; height: 10px; border-radius: 3px; }
+  .hbars .val { font-variant-numeric: tabular-nums; text-align: right; }
+  pre { white-space: pre-wrap; word-break: break-word; margin: 0; font: 12px/1.5 ui-monospace, Consolas, monospace;
+        color: var(--text-secondary); max-height: 460px; overflow: auto; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 13px; }
+  th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--border); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--text-secondary); font-weight: 600; }
+  .tablewrap { overflow-x: auto; }
+  .empty { color: var(--text-muted); font-size: 13px; padding: 8px 0; }
+  @media (max-width: 520px) { .grid, .grid.small { grid-template-columns: 1fr; } main { padding: 8px 16px 24px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>51 training</h1>
+    <select id="run" aria-label="Run"></select>
+    <button id="refresh" type="button">Refresh</button>
+    <label class="status"><input type="checkbox" id="auto" checked> auto 30s</label>
+    <button id="theme" type="button" aria-label="Toggle theme">Theme</button>
+    <span class="status" id="status"></span>
+  </div>
+  <nav class="sections">
+    <a href="#overview">Overview</a><a href="#style">Playstyle</a><a href="#rewards">Rewards</a>
+    <a href="#strength">Strength</a><a href="#learning">Learning</a><a href="#output">Output</a>
+  </nav>
+</header>
+<main>
+  <section id="overview">
+    <h2>Overview</h2>
+    <p class="lead">Latest evaluation of the selected run. Win rates are 3-player tables with the agent in one random seat; "1/3" is parity with the opponents.</p>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <section id="style">
+    <h2>Playstyle</h2>
+    <p class="lead">From self-play games of the current policy at each evaluation (every seat is the agent): how hands end, which route each seat takes, discard safety, and how often it uses each mechanic.</p>
+    <div class="grid">
+      <div class="card"><h3>Latest finish mix</h3><p class="sub" id="mixsub">share of hands by how they ended</p>
+        <div class="stack" id="mixbar"></div><div class="legend" id="mixlegend"></div>
+        <div class="tablewrap" style="margin-top:10px"><table id="mixtab"></table></div></div>
+      <div class="card"><h3>How hands end, over training</h3><p class="sub">share of hands</p><div class="chart"><canvas id="c_finish"></canvas></div></div>
+      <div class="card"><h3>Route per seat</h3><p class="sub">share of seat-hands that opened normally, went double, or were caught closed when someone went out</p><div class="chart"><canvas id="c_route"></canvas></div></div>
+      <div class="card"><h3>Discard safety</h3><p class="sub">deal-in = the seat's discard was taken by the player who went out with it (per seat-hand); also hands won by taking a discard</p><div class="chart"><canvas id="c_disc"></canvas></div></div>
+      <div class="card"><h3>Mechanics used, per seat-hand</h3><p class="sub">declarations, objections and passes on available go-outs</p><div class="chart"><canvas id="c_events"></canvas></div></div>
+      <div class="card"><h3>Hand length &amp; penalty</h3><p class="sub">env steps per hand (all seats) and mean penalty paid per losing seat</p><div class="chart"><canvas id="c_len"></canvas></div></div>
+      <div class="card"><h3>Big-finish practice hands</h3><p class="sub">training hands dealt near a big finish and played by the agent: share it converted into that finish (elden ×2, elden + joker ×4, tur ×8, double elden), and how often it declared tur</p><div class="chart"><canvas id="c_special"></canvas></div></div>
+    </div>
+  </section>
+
+  <section id="rewards">
+    <h2>Rewards</h2>
+    <p class="lead">Where each seat's reward comes from, per hand, in self-play at the current shaping strength. The hand result and win bonus are the objective; feeding, deal-in and the shaping terms fade out in the second half of training.</p>
+    <div class="grid">
+      <div class="card"><h3>Reward sources over training</h3><p class="sub">mean reward per seat-hand</p><div class="chart"><canvas id="c_rsrc"></canvas></div></div>
+      <div class="card"><h3>Latest breakdown</h3><p class="sub" id="rbsub">every component, mean per seat-hand</p><div class="hbars" id="rbars"></div></div>
+      <div class="card"><h3>Training return &amp; shaping schedule</h3><p class="sub">mean return of training samples; shaping multiplier (1 = full, 0 = objective only)</p><div class="chart"><canvas id="c_ret"></canvas></div></div>
+    </div>
+  </section>
+
+  <section id="strength">
+    <h2>Strength</h2>
+    <p class="lead">In-run evaluation against fixed opponents.</p>
+    <div class="grid">
+      <div class="card"><h3>Win rate by opponent</h3><p class="sub">share of hands the agent wins</p><div class="chart"><canvas id="c_win"></canvas></div></div>
+      <div class="card"><h3>Mean penalty taken</h3><p class="sub">points per hand; lower is better</p><div class="chart"><canvas id="c_pen"></canvas></div></div>
+      <div class="card"><h3>Points per lost hand</h3><p class="sub">average points the agent pays in the hands it doesn't win (someone else went out, or the stock ran out)</p><div class="chart"><canvas id="c_losspen"></canvas></div></div>
+      <div class="card"><h3>Agent finish rate</h3><p class="sub">share of hands the agent itself goes out</p><div class="chart"><canvas id="c_fin"></canvas></div></div>
+      <div class="card"><h3>Win rate vs greedy-normal, all runs</h3><p class="sub">compare experiments</p><div class="chart"><canvas id="c_runs"></canvas></div></div>
+    </div>
+    <div class="card tablewrap" style="margin-top:12px"><table id="evaltab"></table></div>
+  </section>
+
+  <section id="learning">
+    <h2>Learning</h2>
+    <p class="lead">PPO health and throughput, every iteration.</p>
+    <div class="grid small">
+      <div class="card"><h3>Entropy</h3><div class="chart"><canvas id="c_ent"></canvas></div></div>
+      <div class="card"><h3>Approx. KL</h3><div class="chart"><canvas id="c_kl"></canvas></div></div>
+      <div class="card"><h3>Clip fraction</h3><div class="chart"><canvas id="c_clip"></canvas></div></div>
+      <div class="card"><h3>Value loss</h3><div class="chart"><canvas id="c_vf"></canvas></div></div>
+      <div class="card"><h3>Laydowns per 1k decisions</h3><div class="chart"><canvas id="c_play"></canvas></div></div>
+      <div class="card"><h3>Double declarations per 1k</h3><div class="chart"><canvas id="c_decl"></canvas></div></div>
+      <div class="card"><h3>Env steps / s</h3><div class="chart"><canvas id="c_sps"></canvas></div></div>
+      <div class="card"><h3>Completed-hand share of samples</h3><div class="chart"><canvas id="c_valid"></canvas></div></div>
+    </div>
+  </section>
+
+  <section id="output" class="grid" style="margin-top:26px">
+    <div class="card"><h3>Trainer output</h3><p class="sub">last lines of JAX/checkpoints/&lt;P&gt;p/&lt;run&gt;.out</p><pre id="tail"></pre></div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const OPP = [["eval_vs_gnormal", "greedy-normal", "--s1"], ["eval_vs_gdouble", "greedy-double", "--s2"],
+             ["eval_vs_random", "random", "--s3"], ["vs_init", "initial policy", "--s4"], ["vs_prev", "previous eval", "--s5"],
+             ["vs_ref", "reference (--h2h_ref)", "--s6"]];
+const FINISH = [["normal", "normal ×1", "--s1"], ["elden", "elden ×2", "--s2"], ["elden_joker", "elden + joker ×4", "--s3"],
+                ["tur", "tur ×8", "--s4"], ["stock_out", "stock ran out", "--s5"]];
+const EVENTS = [["double_decl", "declared double", "--s1"], ["objection", "objected", "--s2"], ["counter", "countered", "--s3"],
+                ["gosterge_show", "showed gösterge", "--s4"], ["tur_decl", "declared tur", "--s5"], ["declined_goout", "passed on a go-out", "--s6"]];
+const RNAMES = { hand: "hand result", win_bonus: "win bonus", feed: "feeding", dealin: "deal-in", pen_shed: "penalty shed",
+  dead_cards: "dead cards", joker_opened: "joker while opened", double_meld: "double's meld", double_decl: "double declared",
+  layoff_declined: "lay-off declined", reveal: "showed gösterge", distance: "distance to out", isler_throw: "işler thrown",
+  skip_win: "passed on a win (explore)", big_finish: "big-finish bonus (elden / joker / tur / double)", gosterge_timing: "gösterge swap timing",
+  double_unseen: "unseen card to a double" };
+const charts = {};
+let RUN = null;
+
+function opts(yopts = {}, legend = false) {
+  return {
+    responsive: true, maintainAspectRatio: false, animation: false, parsing: false, normalized: true,
+    interaction: { mode: "index", intersect: false },
+    plugins: { legend: { display: legend, position: "bottom", labels: { color: css("--text-secondary"), boxWidth: 14, boxHeight: 2, font: { size: 12 } } },
+               tooltip: { callbacks: { title: (it) => "iteration " + it[0].parsed.x } } },
+    elements: { point: { radius: 0, hitRadius: 8, hoverRadius: 4 }, line: { borderWidth: 2, tension: 0 } },
+    scales: { x: { type: "linear", ticks: { color: css("--text-muted"), maxTicksLimit: 6 }, grid: { color: css("--grid") }, border: { display: false } },
+              y: { ticks: { color: css("--text-muted"), maxTicksLimit: 5 }, grid: { color: css("--grid") }, border: { display: false }, ...yopts } },
+  };
+}
+function draw(id, datasets, yopts, legend) {
+  const ds = datasets.map((d) => ({ borderColor: css(d.color), backgroundColor: css(d.color), pointRadius: d.data.length < 30 ? 3 : 0, ...d }));
+  if (charts[id]) { charts[id].data.datasets = ds; charts[id].options = opts(yopts, legend); charts[id].update(); return; }
+  charts[id] = new Chart($(id), { type: "line", data: { datasets: ds }, options: opts(yopts, legend) });
+}
+const series = (recs, f) => recs.map((r) => { try { return { x: r.it, y: f(r) }; } catch (e) { return null; } })
+                                .filter((p) => p && p.y != null && isFinite(p.y));
+const pct = (v, d = 1) => (v == null ? "-" : (100 * v).toFixed(d) + "%");
+const num = (v, d = 1) => (v == null ? "-" : Number(v).toFixed(d));
+const g = (o, ...ks) => ks.reduce((a, k) => (a && a[k] != null ? a[k] : null), o);
+
+async function loadRuns() {
+  const r = await (await fetch("/api/train/runs")).json();
+  const sel = $("run"), keep = sel.value;
+  sel.innerHTML = r.runs.map((x) => `<option value="${x.name}">${x.running ? "● " : ""}${x.name}</option>`).join("");
+  if (keep && r.runs.some((x) => x.name === keep)) sel.value = keep;
+  RUN = sel.value;
+  return r.runs;
+}
+
+function tiles(recs, evals, styles) {
+  const last = recs[recs.length - 1] || {}, le = evals[evals.length - 1] || {}, pe = evals[evals.length - 2] || {};
+  const st = (styles[styles.length - 1] || {}).style || {};
+  const fin = st.finish || {};
+  const finished = 1 - (fin.stock_out ?? 1);
+  const rsum = st.reward ? Object.values(st.reward).reduce((a, b) => a + b, 0) : null;
+  const tile = (k, v, d) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d || ""}</div></div>`;
+  const delta = (k) => { const a = g(le, k, "win_rate"), b = g(pe, k, "win_rate");
+    return a == null || b == null ? "" : (a >= b ? "▲ " : "▼ ") + (100 * Math.abs(a - b)).toFixed(1) + " pts vs prev eval"; };
+  $("tiles").innerHTML = [
+    tile("Iteration", last.it ?? "-", last.time_s ? `${num(last.time_s)} s / iteration` : ""),
+    tile("Win vs greedy-normal", pct(g(le, "eval_vs_gnormal", "win_rate")), delta("eval_vs_gnormal")),
+    tile("Win vs greedy-double", pct(g(le, "eval_vs_gdouble", "win_rate")), delta("eval_vs_gdouble")),
+    tile("Win vs random", pct(g(le, "eval_vs_random", "win_rate")), delta("eval_vs_random")),
+    tile("Finishes it goes out (vs gN)", pct(g(le, "eval_vs_gnormal", "finish_rate0")), "share of hands"),
+    tile("Points per lost hand (vs gN)", num(g(le, "eval_vs_gnormal", "loss_pen0"), 1),
+         `vs gD ${num(g(le, "eval_vs_gdouble", "loss_pen0"), 1)} | self-play ${num(g(st, "penalty", "loser_mean"), 1)}`),
+    tile("Elden share of finishes", finished > 0 ? pct(((fin.elden || 0) + (fin.elden_joker || 0)) / finished) : "-", "self-play"),
+    tile("Seats going double", pct(g(st, "route", "double")), "self-play, per seat-hand"),
+    tile("Deal-in rate", pct(g(st, "route", "dealin"), 2), "per seat-hand"),
+    tile("Reward per seat-hand", rsum == null ? "-" : num(rsum, 3), "sum of all sources"),
+    tile("Shaping multiplier", num(last.shape_mult, 2), "1 = full shaping"),
+  ].join("");
+}
+
+function finishMix(styles) {
+  const st = (styles[styles.length - 1] || {}).style;
+  if (!st) { $("mixbar").innerHTML = ""; $("mixlegend").innerHTML = '<div class="empty">no playstyle eval yet (every eval iteration)</div>'; $("mixtab").innerHTML = ""; return; }
+  const f = st.finish;
+  $("mixsub").textContent = `iteration ${styles[styles.length - 1].it} | ${pct(st.completed_frac, 0)} of games completed | ${num(st.hand_steps, 0)} steps per hand`;
+  $("mixbar").innerHTML = FINISH.map(([k, , c]) => `<div style="flex:${f[k] || 0};background:var(${c})" title="${k}: ${pct(f[k])}"></div>`).join("");
+  $("mixlegend").innerHTML = FINISH.map(([k, label, c]) => `<span style="--c:var(${c})">${label} ${pct(f[k])}</span>`).join("");
+  const r = st.route, e = st.events;
+  const rows = [["finished by a double player", pct(f.by_double)], ["won by taking a discard", pct(f.by_taking_discard)],
+    ["seat opened normally", pct(r.opened)], ["seat went double", pct(r.double)], ["…and opened its pairs", pct(r.double_opened)],
+    ["seat caught closed", pct(r.caught_closed)], ["deal-in (per seat-hand)", pct(r.dealin, 2)],
+    ["passed on a go-out (per seat-hand)", num(e.declined_goout, 3)], ["tur declared (per seat-hand)", num(e.tur_decl, 3)],
+    ["mean penalty per losing seat", num(g(st, "penalty", "loser_mean"))]];
+  $("mixtab").innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("");
+}
+
+function rewardBars(styles) {
+  const st = (styles[styles.length - 1] || {}).style;
+  if (!st || !st.reward) { $("rbars").innerHTML = '<div class="empty">no playstyle eval yet</div>'; return; }
+  const rw = st.reward, keys = Object.keys(rw).sort((a, b) => Math.abs(rw[b]) - Math.abs(rw[a]));
+  const m = Math.max(1e-6, ...keys.map((k) => Math.abs(rw[k])));
+  $("rbsub").textContent = `iteration ${styles[styles.length - 1].it} | mean per seat-hand | bars scaled to the largest`;
+  $("rbars").innerHTML = keys.map((k) => {
+    const v = rw[k], w = (Math.abs(v) / m) * 50;
+    const left = v >= 0 ? 50 : 50 - w;
+    return `<div class="lbl">${RNAMES[k] || k}</div><div class="track"><div class="zero"></div>` +
+           `<div class="b" style="left:${left}%;width:${w}%;background:var(${v >= 0 ? "--pos" : "--neg"})"></div></div>` +
+           `<div class="val">${v >= 0 ? "+" : ""}${v.toFixed(3)}</div>`;
+  }).join("");
+}
+
+async function refresh() {
+  let runs;
+  try { runs = await loadRuns(); } catch (e) { $("status").textContent = "server unreachable"; return; }
+  if (!RUN) { $("status").textContent = "no runs yet"; return; }
+  const D = await (await fetch("/api/train/log/" + encodeURIComponent(RUN))).json();
+  const recs = D.records, meta = D.meta || {};
+  const evals = recs.filter((r) => r.eval_vs_gnormal), styles = recs.filter((r) => r.style);
+  const last = recs[recs.length - 1] || {};
+  const dt = recs.slice(-20).reduce((a, r) => a + r.time_s, 0) / Math.max(1, Math.min(20, recs.length));
+  const left = meta.total ? Math.max(0, meta.total - 1 - (last.it ?? 0)) : null;
+  const ago = meta.mtime ? Math.round(Date.now() / 1000 - meta.mtime) : null;
+  $("status").innerHTML = `<span class="dot" style="background:${meta.running ? css("--good") : css("--text-muted")}"></span>` +
+    `${meta.running ? "running" : "stopped"} | iteration ${last.it ?? "-"}${meta.total ? " / " + meta.total : ""}` +
+    (left != null ? ` | ETA ${(left * dt * 1.08 / 3600).toFixed(1)} h` : "") + (ago != null ? ` | updated ${ago}s ago` : "");
+
+  tiles(recs, evals, styles);
+  finishMix(styles);
+  rewardBars(styles);
+  draw("c_finish", FINISH.map(([k, label, c]) => ({ label, color: c, data: series(styles, (r) => r.style.finish[k]) })), { min: 0 }, true);
+  draw("c_route", [["opened", "opened (normal)", "--s1"], ["double", "went double", "--s2"], ["caught_closed", "caught closed", "--s3"]]
+       .map(([k, label, c]) => ({ label, color: c, data: series(styles, (r) => r.style.route[k]) })), { min: 0, max: 1 }, true);
+  draw("c_disc", [{ label: "deal-in per seat-hand", color: "--s1", data: series(styles, (r) => r.style.route.dealin) },
+                  { label: "won by taking a discard", color: "--s2", data: series(styles, (r) => r.style.finish.by_taking_discard) }], { min: 0 }, true);
+  draw("c_events", EVENTS.map(([k, label, c]) => ({ label, color: c, data: series(styles, (r) => r.style.events[k]) })), { min: 0 }, true);
+  draw("c_len", [{ label: "steps per hand", color: "--s1", data: series(styles, (r) => r.style.hand_steps) }], { min: 0 }, false);
+  const spec = recs.filter((r) => r.special);
+  draw("c_special", [["elden_hit", "elden ×2", "--s1"], ["elden_joker_hit", "elden + joker ×4", "--s2"], ["tur_hit", "tur ×8", "--s3"],
+                     ["double_hit", "double elden", "--s4"], ["tur_decl", "declared tur (tur hands)", "--s5"]]
+       .map(([k, label, c]) => ({ label, color: c, data: series(spec, (r) => r.special[k]) })), { min: 0 }, true);
+  draw("c_rsrc", [
+    { label: "hand result", color: "--s1", data: series(styles, (r) => r.style.reward.hand) },
+    { label: "win bonus", color: "--s2", data: series(styles, (r) => r.style.reward.win_bonus) },
+    { label: "feeding + deal-in", color: "--s3", data: series(styles, (r) => r.style.reward.feed + r.style.reward.dealin) },
+    { label: "shaping (all terms)", color: "--s4", data: series(styles, (r) => Object.entries(r.style.reward)
+        .filter(([k]) => !["hand", "win_bonus", "feed", "dealin"].includes(k)).reduce((a, [, v]) => a + v, 0)) },
+  ], {}, true);
+  draw("c_ret", [{ label: "mean return", color: "--s1", data: series(recs, (r) => r.ret) },
+                 { label: "shaping multiplier", color: "--s2", data: series(recs, (r) => r.shape_mult) }], {}, true);
+
+  draw("c_win", OPP.map(([k, label, c]) => ({ label, color: c, data: series(evals, (r) => r[k].win_rate) })), { min: 0, max: 1 }, true);
+  draw("c_pen", OPP.slice(0, 3).map(([k, label, c]) => ({ label, color: c, data: series(evals, (r) => r[k].mean_pen0) })), { min: 0 }, true);
+  draw("c_losspen", OPP.slice(0, 4).map(([k, label, c]) => ({ label, color: c, data: series(evals, (r) => r[k].loss_pen0) })), { min: 0 }, true);
+  draw("c_fin", OPP.slice(0, 3).map(([k, label, c]) => ({ label, color: c, data: series(evals, (r) => r[k].finish_rate0) })), { min: 0 }, true);
+  const ds = [];
+  for (let i = 0; i < Math.min(5, runs.length); i++) {
+    const d = runs[i].name === RUN ? D : await (await fetch("/api/train/log/" + encodeURIComponent(runs[i].name))).json();
+    ds.push({ label: runs[i].name, color: "--s" + (i + 1), data: series(d.records.filter((r) => r.eval_vs_gnormal), (r) => r.eval_vs_gnormal.win_rate) });
+  }
+  draw("c_runs", ds, { min: 0, max: 1 }, true);
+  const le = evals[evals.length - 1] || {};
+  const cols = ["win_rate", "mean_pen0", "loss_pen0", "finish_rate0", "completed_frac"];
+  $("evaltab").innerHTML = `<tr><th>opponent (iteration ${le.it ?? "-"})</th><th>win rate</th><th>mean penalty</th><th>points per lost hand</th><th>agent finish rate</th><th>hands completed</th></tr>` +
+    OPP.map(([k, label]) => `<tr><td>${label}</td>${cols.map((c) => `<td>${c.endsWith("pen0") ? num(g(le, k, c)) : pct(g(le, k, c))}</td>`).join("")}</tr>`).join("");
+
+  const one = (id, f, yopts = {}) => draw(id, [{ label: id, color: "--s1", data: series(recs, f) }], yopts, false);
+  one("c_ent", (r) => r.ent); one("c_kl", (r) => r.kl); one("c_clip", (r) => r.clipfrac); one("c_vf", (r) => r.vf);
+  one("c_play", (r) => r.sp_play_k); one("c_decl", (r) => r.sp_decl_k); one("c_sps", (r) => r.steps_per_s);
+  one("c_valid", (r) => r.valid, { min: 0, max: 1 });
+  $("tail").textContent = D.tail || "";
+}
+
+$("run").addEventListener("change", () => { RUN = $("run").value; refresh(); });
+$("refresh").addEventListener("click", refresh);
+$("theme").addEventListener("click", () => {
+  const cur = document.documentElement.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  document.documentElement.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
+  Object.values(charts).forEach((c) => c.destroy()); for (const k in charts) delete charts[k];
+  refresh();
+});
+setInterval(() => { if ($("auto").checked) refresh(); }, 30000);
+refresh();
+</script>
+</body>
+</html>
