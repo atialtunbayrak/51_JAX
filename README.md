@@ -10,7 +10,7 @@ train. I built it as a personal project to learn PPO and JAX environments.
 
 All the game's features are implemented; the rules are
 [described on my website](https://51oyna.net/rules) dedicated to the game, and summarized in
-[docs/game_rules.md](docs/game_rules.md). Both 3- and 4-player games are supported, by the
+[docs/game_rules.md](docs/game_rules.md). Both 3 and 4 player games are supported, by the
 environment and by training.
 
 The bots can be tried by playing on the website and choosing a difficulty. Easy and Normal use
